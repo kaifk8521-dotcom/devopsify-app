@@ -1,0 +1,87 @@
+name: DevSecOps
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'k8s/**'      # avoid loops when the pipeline commits the new image tag
+      - '**.md'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancel superseded PR runs, but never interrupt a push that may be mid-deploy
+concurrency:
+  group: devsecops-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.t.outputs.tag }}
+    steps:
+      - id: t
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+  # ---------- Quality and security gates (run in parallel) ----------
+  code-quality:
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/code-quality.yml
+
+  secret-scanning:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/secret-scanning.yml
+
+  dependency-checks:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/dependency-scan.yml
+
+  docker-checks:
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/docker-scans.yml
+    secrets: inherit
+
+  sonar-qube:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/sonar-scan.yml
+    secrets: inherit
+
+  code-tests:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/code-tests.yml
+
+  # ---------- Delivery (push events only, after every gate passes) ----------
+  docker-push:
+    if: github.event_name != 'pull_request'
+    needs: [prep, code-quality, code-tests, sonar-qube, docker-checks, dependency-checks, secret-scanning]
+    permissions:
+      contents: read
+      packages: write
+      id-token: write          # keyless cosign signing
+    uses: ./.github/workflows/docker-push.yml
+    with:
+      image_tag: ${{ needs.prep.outputs.tag }}
+    secrets: inherit
+
+  gitops-bump:
+    if: github.event_name != 'pull_request'
+    needs: [prep, docker-push]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/gitops-bump.yml
+    with:
+      image_tag: ${{ needs.prep.outputs.tag }}
