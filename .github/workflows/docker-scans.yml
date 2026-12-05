@@ -45,13 +45,15 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Trivy image scan (fail on fixable HIGH/CRITICAL)
+      # 1) Report for the Security tab (never fails the job)
+      - name: Trivy image scan (SARIF report)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: local/devopsify-app:scan
           severity: HIGH,CRITICAL
           ignore-unfixed: true
-          exit-code: '1'
+          limit-severities-for-sarif: true
+          exit-code: '0'
           format: sarif
           output: trivy.sarif
 
@@ -61,3 +63,13 @@ jobs:
         with:
           sarif_file: trivy.sarif
           category: trivy-image
+
+      # 2) The gate: prints findings as a table in the log and fails on fixable HIGH/CRITICAL
+      - name: Trivy image gate (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local/devopsify-app:scan
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table

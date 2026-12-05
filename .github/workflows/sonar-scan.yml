@@ -39,7 +39,7 @@ jobs:
 
       - name: SonarQube scan
         if: steps.cfg.outputs.enabled == 'true'
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@v6
 
       - name: Quality gate
         if: steps.cfg.outputs.enabled == 'true'
