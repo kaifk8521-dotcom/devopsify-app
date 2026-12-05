@@ -1,5 +1,8 @@
 name: Code Quality
 
+# SAST (CodeQL) is handled by GitHub's default CodeQL setup (Settings > Code security),
+# so it is not duplicated here. Advanced and default setups can't run together.
+
 on:
   workflow_call:
 
@@ -18,16 +21,3 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run lint --if-present
-
-  sast:
-    name: SAST (CodeQL)
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
-        with:
-          languages: javascript-typescript
-      - uses: github/codeql-action/analyze@v3
