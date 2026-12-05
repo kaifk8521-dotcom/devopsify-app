@@ -1,0 +1,41 @@
+name: GitOps Bump
+
+on:
+  workflow_call:
+    inputs:
+      image_tag:
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bump image tag in deployment.yaml
+        env:
+          TAG: ${{ inputs.image_tag }}
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          sed -i "s|image: ghcr.io/.*/devopsify-app:.*|image: ${REGISTRY}/${OWNER}/devopsify-app:${TAG}|" k8s/deployment.yaml
+          sed -i "/APP_VERSION/{n;s|value: .*|value: \"${TAG}\"|}" k8s/deployment.yaml
+
+      - name: Commit and push (ArgoCD picks this up)
+        env:
+          TAG: ${{ inputs.image_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add k8s/deployment.yaml
+          git diff --cached --quiet || git commit -m "ci: deploy ${TAG} [skip ci]"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
