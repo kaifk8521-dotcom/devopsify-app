@@ -187,12 +187,3 @@ Problems hit while building this, and what fixed them:
 | Trivy image gate failed with 47 fixable HIGH/CRITICAL findings | The app's dependencies were clean. Findings were in the base image: 14 Alpine packages and 33 in npm's bundled libraries | `apk upgrade`, and removed npm, yarn and corepack from the runtime stage |
 | Trivy table output missing from the log | SARIF format writes to a file and prints nothing | Split into a SARIF report step plus a table-format gate step |
 | Hadolint rejects `apk upgrade` (DL3017) | Rule flags upgrades inside Dockerfiles | Added a targeted `# hadolint ignore=DL3017` with a comment explaining why |
-
-## Roadmap
-
-- Pin every GitHub Action to a full commit SHA and let Dependabot keep the pins current
-- Add `.github/dependabot.yml` for `github-actions`, `npm` and `docker`
-- Protect `main` with a ruleset (required PRs and status checks, bot allowed to bypass for the manifest bump), or move manifests to a separate GitOps repository
-- Move from Node 20 (end of life) to Node 22 or 24
-- Enforce signatures in the cluster with Kyverno or the Sigstore policy-controller
-- Add a DAST stage (OWASP ZAP baseline) against a deployed instance
