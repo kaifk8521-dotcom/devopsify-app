@@ -26,13 +26,13 @@ spec:
       containers:
         - name: devopsify-app
           # CI updates this line automatically on every push to main
-          image: ghcr.io/kaifk8521-dotcom/devopsify-app:5b8bfde
+          image: ghcr.io/kaifk8521-dotcom/devopsify-app:93e406d
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
           env:
             - name: APP_VERSION
-              value: "5b8bfde"
+              value: "93e406d"
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
